@@ -1,0 +1,62 @@
+{
+  "name": "Git Auto-Commit",
+  "version": "1.0.0",
+  "description": "Automatically commit changes when files are modified",
+  "author": "B-VIO Team",
+  "category": "development",
+  "trigger": {
+    "type": "folder_watch",
+    "path": "/VioloopTasks/AutoCommit",
+    "patterns": ["*"],
+    "debounce_ms": 5000
+  },
+  "variables": {
+    "repo_path": "/Users/violoop/projects",
+    "commit_message": "Auto-commit: ${timestamp}",
+    "branch": "auto-commits"
+  },
+  "steps": [
+    {
+      "name": "Check Git Status",
+      "action": "shell",
+      "command": "cd '${repo_path}' && git status --porcelain",
+      "approval": "auto",
+      "capture_output": true
+    },
+    {
+      "name": "Create Branch",
+      "action": "shell",
+      "command": "cd '${repo_path}' && git checkout -b ${branch} 2>/dev/null || git checkout ${branch}",
+      "approval": "auto",
+      "optional": true
+    },
+    {
+      "name": "Stage Changes",
+      "action": "shell",
+      "command": "cd '${repo_path}' && git add -A",
+      "approval": "required",
+      "risk_level": "medium"
+    },
+    {
+      "name": "Commit Changes",
+      "action": "shell",
+      "command": "cd '${repo_path}' && git commit -m '${commit_message}'",
+      "approval": "required",
+      "risk_level": "medium",
+      "skip_if_empty": true
+    },
+    {
+      "name": "Push to Remote",
+      "action": "shell",
+      "command": "cd '${repo_path}' && git push origin ${branch}",
+      "approval": "required",
+      "risk_level": "high",
+      "optional": true
+    }
+  ],
+  "conditions": {
+    "skip_if": {
+      "step_1_output_empty": true
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "Document Summarizer",
+  "version": "1.0.0",
+  "description": "Generate AI summaries of documents",
+  "author": "B-VIO Team",
+  "category": "ai",
+  "trigger": {
+    "type": "folder_watch",
+    "path": "/VioloopTasks/Summarize",
+    "patterns": ["*.pdf", "*.txt", "*.md", "*.docx"]
+  },
+  "variables": {
+    "model": "claude-3",
+    "max_length": "500",
+    "output_format": "markdown"
+  },
+  "steps": [
+    {
+      "name": "Extract Text",
+      "action": "agent",
+      "agent": "bvio-agent",
+      "prompt": "Extract all text from the file: ${input}",
+      "approval": "auto",
+      "capture_output": true
+    },
+    {
+      "name": "Generate Summary",
+      "action": "agent",
+      "agent": "bvio-agent",
+      "prompt": "Summarize this document in ${max_length} words or less. Focus on key points and conclusions: ${step_1_output}",
+      "model": "${model}",
+      "approval": "required",
+      "risk_level": "low"
+    },
+    {
+      "name": "Save Summary",
+      "action": "file",
+      "operation": "write",
+      "path": "/VioloopOutput/Summaries/${input.basename}.summary.md",
+      "content": "# Summary of ${input.basename}\\n\\nGenerated: ${timestamp}\\n\\n${step_2_output}",
+      "approval": "auto"
+    },
+    {
+      "name": "Create Full Report",
+      "action": "agent",
+      "agent": "bvio-agent",
+      "prompt": "Create a detailed analysis with sections for: Overview, Key Points, Recommendations, and Questions. Document: ${step_1_output}",
+      "approval": "required",
+      "risk_level": "low",
+      "optional": true
+    }
+  ],
+  "error_handling": {
+    "on_step_failure": "continue",
+    "max_retries": 2
+  }
+}

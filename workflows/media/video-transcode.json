@@ -1,0 +1,68 @@
+{
+  "name": "Video Transcoder",
+  "version": "1.0.0",
+  "description": "Transcode videos to H.264 with configurable quality",
+  "author": "B-VIO Team",
+  "category": "media",
+  "trigger": {
+    "type": "folder_watch",
+    "path": "/VioloopTasks/Transcode",
+    "patterns": ["*.mp4", "*.avi", "*.mov", "*.mkv"]
+  },
+  "variables": {
+    "quality": "23",
+    "preset": "medium",
+    "output_dir": "/VioloopOutput/Transcoded"
+  },
+  "steps": [
+    {
+      "name": "Validate Input",
+      "action": "shell",
+      "command": "ffprobe -v error -show_entries format=format_name -of json '${input}'",
+      "approval": "auto",
+      "on_error": "stop"
+    },
+    {
+      "name": "Create Output Directory",
+      "action": "shell",
+      "command": "mkdir -p '${output_dir}'",
+      "approval": "auto"
+    },
+    {
+      "name": "Transcode Video",
+      "action": "shell",
+      "command": "ffmpeg -i '${input}' -c:v libx264 -preset ${preset} -crf ${quality} -c:a aac -b:a 192k '${output_dir}/${input.basename}.mp4'",
+      "approval": "required",
+      "risk_level": "medium",
+      "estimated_duration": "varies",
+      "retry": {
+        "attempts": 2,
+        "delay_ms": 5000
+      }
+    },
+    {
+      "name": "Verify Output",
+      "action": "shell",
+      "command": "ffprobe -v error '${output_dir}/${input.basename}.mp4' && echo 'Transcoding successful'",
+      "approval": "auto"
+    },
+    {
+      "name": "Clean Up Original",
+      "action": "shell",
+      "command": "mv '${input}' '/VioloopArchive/Original/'",
+      "approval": "required",
+      "risk_level": "high",
+      "optional": true
+    }
+  ],
+  "notifications": {
+    "on_complete": {
+      "type": "push",
+      "message": "Video transcoded: ${input.basename}"
+    },
+    "on_error": {
+      "type": "push",
+      "message": "Transcoding failed: ${error}"
+    }
+  }
+}
